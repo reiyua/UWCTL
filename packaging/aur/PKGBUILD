@@ -1,4 +1,4 @@
-# Maintainer: reiyua <https://github.com/reiyua>
+# Maintainer: reiyua <rei@reiyua.lol>
 #
 # AUR package: builds from the source tarball attached to the GitHub release.
 # To update for a new release: bump pkgver, run 'updpkgsums' (pacman-contrib),
