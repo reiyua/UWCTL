@@ -2,7 +2,6 @@ import json
 import os
 import stat
 import threading
-import time
 
 import pytest
 
@@ -15,6 +14,8 @@ from uwctl.daemon import Daemon
 from uwctl.effects import SoftwareEffect
 from uwctl.power import Lightbar, Power, PowerError
 from uwctl.state import StateError, StateStore, validate
+
+from conftest import wait_for_daemon
 
 
 def make_ctl(state_path, ec):
@@ -155,10 +156,7 @@ def daemon(tmp_path, state_path, mock_ec):
                sessions_dir=str(tmp_path / "no-sessions"))
     t = threading.Thread(target=d.run, daemon=True)
     t.start()
-    for _ in range(100):
-        if os.path.exists(sock):
-            break
-        time.sleep(0.02)
+    wait_for_daemon(sock)
     yield d, sock, mock_ec
     d.stop.set()
     t.join(timeout=5)
