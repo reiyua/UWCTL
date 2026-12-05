@@ -75,29 +75,35 @@ class Daemon:
 
     # ----------------------------------------------------------- socket
     def _bind(self) -> socket.socket:
+        """Create the listening socket under a temporary name and move it into
+        place only once it accepts connections, so a client never finds a
+        socket file that refuses to connect."""
         os.makedirs(os.path.dirname(self.socket_path) or ".", exist_ok=True)
-        try:
-            os.unlink(self.socket_path)
-        except FileNotFoundError:
-            pass
+        tmp = self.socket_path + ".new"
+        for p in (tmp, self.socket_path):
+            try:
+                os.unlink(p)
+            except FileNotFoundError:
+                pass
         s = socket.socket(socket.AF_UNIX, socket.SOCK_STREAM)
-        old = os.umask(0o117)
+        old = os.umask(0o177)
         try:
-            s.bind(self.socket_path)
+            s.bind(tmp)
         finally:
             os.umask(old)
         try:
             gid = grp.getgrnam(self.group).gr_gid
-            os.chown(self.socket_path, 0 if os.geteuid() == 0 else -1, gid)
-            os.chmod(self.socket_path, 0o660)
+            os.chown(tmp, 0 if os.geteuid() == 0 else -1, gid)
+            os.chmod(tmp, 0o660)
             self.group_ok = True
         except KeyError:
             log.warning("group %r missing - only root can use the socket", self.group)
-            os.chmod(self.socket_path, 0o600)
+            os.chmod(tmp, 0o600)
         except PermissionError:
-            os.chmod(self.socket_path, 0o600)
+            os.chmod(tmp, 0o600)
         s.listen(8)
         s.settimeout(1.0)
+        os.replace(tmp, self.socket_path)
         return s
 
     def _handle(self, conn: socket.socket) -> None:

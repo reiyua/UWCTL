@@ -215,8 +215,8 @@ def test_socket_access_applies_acl(tmp_path):
     _session(str(sessions), "2", UID=1000, ACTIVE=1, REMOTE=0, SEAT="seat0", CLASS="user")
     acc = SocketAccess(str(sock), True, str(sessions))
     acc.refresh()
-    if not acc.enabled:
-        pytest.skip("filesystem without POSIX ACL support")
+    if not acc.enabled or acc.current is None:
+        pytest.skip("POSIX ACLs can't be set on this filesystem")
     assert os.getxattr(str(sock), "system.posix_acl_access") == acl_bytes({1000}, True)
     os.remove(sessions / "2")                     # user logs out
     acc.refresh()
@@ -230,16 +230,14 @@ def test_daemon_runs_curve_and_releases_on_stop(tmp_path, state_path, gk5_ec):
     import time
     from uwctl.client import Client
     from uwctl.daemon import Daemon
+    from conftest import wait_for_daemon
 
     sock = str(tmp_path / "run" / "uwctl.sock")
     d = Daemon(Controller(StateStore(state_path), ec=gk5_ec), sock, group="no-such-group-xyz",
                sessions_dir=str(tmp_path / "no-sessions"))
     t = threading.Thread(target=d.run, daemon=True)
     t.start()
-    for _ in range(100):
-        if os.path.exists(sock):
-            break
-        time.sleep(0.02)
+    wait_for_daemon(sock)
     c = Client(sock)
     assert c.call("set", state={"fans": {"mode": "custom", "cpu_curve": PRESETS["balanced"]}})["errors"] == {}
     assert direct(gk5_ec) == (68, 68)

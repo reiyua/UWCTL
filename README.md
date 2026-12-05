@@ -51,34 +51,46 @@ their effect hasn't been measured on the GK5 yet.
 
 ## Install
 
+Every [release](../../releases/latest) has ready-made packages, built and
+install-tested by GitHub Actions on clean Arch and Debian systems:
+
+| File | For |
+|---|---|
+| `uwctl-<version>-1-any.pkg.tar.zst` | Arch Linux, Manjaro, EndeavourOS, CachyOS… |
+| `uwctl_<version>-1_all.deb` | Debian, Ubuntu, Mint, Pop!_OS… |
+| `uwctl-<version>.tar.gz` | source, with `install.sh` for anything else |
+
 ### Arch Linux and derivatives
 
-Download `uwctl-<version>.tar.gz` from the [latest release](../../releases/latest)
-(or clone this repository), then:
-
 ```sh
-tar xf uwctl-*.tar.gz && cd uwctl-*/
-./install.sh
+sudo pacman -S acpi_call          # stock kernel; acpi_call-lts for linux-lts, acpi_call-dkms for others
+sudo pacman -U ./uwctl-*-any.pkg.tar.zst
+sudo systemctl enable --now uwctld
 ```
 
-The installer picks the right `acpi_call` package for your kernel: `acpi_call`
-for `linux`, `acpi_call-lts` for `linux-lts`, otherwise `acpi_call-dkms` with
-headers. It then installs uwctl and starts the `uwctld` service.
-
-Prefer a package? Run `make dist`, copy `packaging/arch/*` next to the tarball
-in `dist/`, and run `makepkg -si` there.
+To build the package yourself, run `make arch` in a checkout (on Arch).
 
 ### Debian, Ubuntu, Mint, Pop!_OS
-
-Download the `.deb` from the [latest release](../../releases/latest), then:
 
 ```sh
 sudo apt install ./uwctl_*_all.deb
 ```
 
-It pulls in `acpi-call-dkms`, which needs headers for your running kernel
-(`linux-headers-amd64` on Debian, `linux-headers-generic` on Ubuntu). The
-`./install.sh` route above works here too.
+This pulls in `acpi-call-dkms`, which needs headers for your running kernel
+(`linux-headers-amd64` on Debian, `linux-headers-generic` on Ubuntu).
+
+### From source (any distribution)
+
+Extract the source tarball or clone the repository, then:
+
+```sh
+./install.sh
+```
+
+The installer installs the dependencies. That includes the right `acpi_call`
+package for your kernel: `acpi_call` for `linux`, `acpi_call-lts` for
+`linux-lts`, otherwise `acpi_call-dkms` with headers. It then installs uwctl
+and starts the `uwctld` service.
 
 ### Then
 

@@ -44,3 +44,18 @@ def mock_ec():
 @pytest.fixture
 def state_path(tmp_path):
     return str(tmp_path / "state.json")
+
+
+def wait_for_daemon(sock, timeout=5.0):
+    """Wait until uwctld answers on ``sock`` (not just until the file exists)."""
+    import time
+    from uwctl.client import Client, DaemonUnavailable
+
+    deadline = time.time() + timeout
+    while True:
+        try:
+            return Client(sock, timeout=1).call("ping")
+        except DaemonUnavailable:
+            if time.time() > deadline:
+                raise
+            time.sleep(0.02)

@@ -1,10 +1,13 @@
-# Build:   put uwctl-<version>.tar.gz (from 'make dist') next to this file, then
-#          makepkg -si
+# Maintainer: reiyua <https://github.com/reiyua>
+#
+# Build from a checkout:  make arch   (or packaging/arch/build-pkg.sh -s)
+# Or put uwctl-<version>.tar.gz from 'make dist' next to this file and run makepkg -si.
 pkgname=uwctl
 pkgver=0.2.0
 pkgrel=1
-pkgdesc="Keyboard lighting, fan curves and power modes for Uniwill-based gaming laptops"
+pkgdesc="Keyboard lighting, fan curves and power modes for Uniwill/Tongfang gaming laptops"
 arch=('any')
+url="https://github.com/reiyua/UWCTL"
 license=('GPL-2.0-or-later')
 depends=('python' 'python-gobject' 'gtk4' 'libadwaita' 'systemd')
 makedepends=('make')
