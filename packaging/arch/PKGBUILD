@@ -1,4 +1,4 @@
-# Maintainer: reiyua <https://github.com/reiyua>
+# Maintainer: reiyua <rei@reiyua.lol>
 #
 # Build from a checkout:  make arch   (or packaging/arch/build-pkg.sh -s)
 # Or put uwctl-<version>.tar.gz from 'make dist' next to this file and run makepkg -si.
