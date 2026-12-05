@@ -1,5 +1,9 @@
 # uwctl: a Linux control centre for Uniwill / Tongfang gaming laptops
 
+[![AUR version](https://img.shields.io/aur/version/uwctl?logo=archlinux&label=AUR)](https://aur.archlinux.org/packages/uwctl)
+[![Latest release](https://img.shields.io/github/v/release/reiyua/UWCTL?label=release)](https://github.com/reiyua/UWCTL/releases/latest)
+[![CI](https://github.com/reiyua/UWCTL/actions/workflows/ci.yml/badge.svg)](https://github.com/reiyua/UWCTL/actions/workflows/ci.yml)
+
 Keyboard lighting, fan curves and performance modes for the many gaming laptops
 built by **Uniwill** and **Tongfang** and sold under other brand names. It
 replaces the Windows **"GamingCenterU" / Control Center** app that these
@@ -51,8 +55,10 @@ their effect hasn't been measured on the GK5 yet.
 
 ## Install
 
-Every [release](../../releases/latest) has ready-made packages, built and
-install-tested by GitHub Actions on clean Arch and Debian systems:
+On Arch, the easiest way is the [AUR package](https://aur.archlinux.org/packages/uwctl)
+(`yay -S uwctl`). Every [release](../../releases/latest) also has ready-made
+packages, built and install-tested by GitHub Actions on clean Arch and Debian
+systems:
 
 | File | For |
 |---|---|
@@ -62,13 +68,18 @@ install-tested by GitHub Actions on clean Arch and Debian systems:
 
 ### Arch Linux and derivatives
 
+uwctl is in the **[AUR](https://aur.archlinux.org/packages/uwctl)**:
+
 ```sh
+yay -S uwctl                      # or: paru -S uwctl
 sudo pacman -S acpi_call          # stock kernel; acpi_call-lts for linux-lts, acpi_call-dkms for others
-sudo pacman -U ./uwctl-*-any.pkg.tar.zst
 sudo systemctl enable --now uwctld
 ```
 
-To build the package yourself, run `make arch` in a checkout (on Arch).
+Without an AUR helper, download `uwctl-*-any.pkg.tar.zst` from the
+[latest release](../../releases/latest) and install it with
+`sudo pacman -U ./uwctl-*-any.pkg.tar.zst`. To build the package yourself, run
+`make arch` in a checkout.
 
 ### Debian, Ubuntu, Mint, Pop!_OS
 
