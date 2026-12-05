@@ -16,6 +16,12 @@ PYTHONPATH=src python3 -m uwctl.gui.app --demo
 PYTHONPATH=src python3 -m uwctl.daemon --dry-run --socket /tmp/uwctl.sock --state /tmp/state.json
 ```
 
+Packages: `make deb` (needs `dpkg-deb`) and `make arch` (on Arch, needs
+`makepkg`). CI builds and install-tests both on every push. Pushing a tag
+`vX.Y.Z` publishes a release; first bump `__version__` in
+`src/uwctl/__init__.py` and `pkgver` in `packaging/arch/PKGBUILD`, which
+must match.
+
 `--dry-run` and `--demo` use `MockEC`, an in-memory EC, so you can work on
 everything without the hardware.
 

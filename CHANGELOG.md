@@ -12,6 +12,12 @@
 - GUI fan page explains which kind of curve is running and adds a
   "Run both fans together" switch.
 - `uwctl fan custom --separate`; `uwctl status` shows hardware or software curve.
+- **Release packages:** GitHub Actions builds the `.deb` and an Arch package
+  (`.pkg.tar.zst`). It installs each one on a clean Debian / Arch container to
+  smoke-test it, and attaches both plus the source tarball to every tagged
+  release. New `make arch` target and `packaging/arch/build-pkg.sh`.
+- Fixed: the scripts (`install.sh`, `uninstall.sh`, the package builders) had
+  lost their executable bit.
 
 ## 0.1.1
 

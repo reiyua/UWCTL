@@ -3,6 +3,7 @@
 #   make install DESTDIR=/tmp/pkg PREFIX=/usr
 #   make test
 #   make deb          (Debian / Ubuntu package, needs dpkg-deb)
+#   make arch         (Arch package, run on Arch - needs makepkg)
 #   make dist         (source tarball for the Arch PKGBUILD)
 
 VERSION   := $(shell sed -n 's/^__version__ = "\(.*\)"/\1/p' src/uwctl/__init__.py)
@@ -20,10 +21,10 @@ DOCDIR    ?= $(PREFIX)/share/doc/uwctl
 PYTHON    ?= python3
 APPID     := io.github.uwctl.ControlCenter
 
-.PHONY: all install uninstall test deb dist clean
+.PHONY: all install uninstall test deb arch dist clean
 
 all:
-	@echo "uwctl $(VERSION): nothing to build. Try 'make install', 'make test', 'make deb' or 'make dist'."
+	@echo "uwctl $(VERSION): nothing to build. Try 'make install', 'make test', 'make deb', 'make arch' or 'make dist'."
 
 install:
 	install -d $(DESTDIR)$(LIBDIR)/uwctl/gui
@@ -54,7 +55,10 @@ test:
 	$(PYTHON) -m pytest -q tests
 
 deb:
-	packaging/debian/build-deb.sh
+	bash packaging/debian/build-deb.sh
+
+arch:
+	bash packaging/arch/build-pkg.sh
 
 dist:
 	mkdir -p dist

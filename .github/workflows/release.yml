@@ -1,7 +1,8 @@
 name: Release
 
-# Push a tag like v0.2.0 to build the .deb and source tarball and attach them
-# to a GitHub release.
+# Push a tag like v0.2.0. This checks the version numbers, builds and tests the
+# Debian and Arch packages, and publishes a GitHub release with:
+#   uwctl_<ver>-1_all.deb, uwctl-<ver>-1-any.pkg.tar.zst, uwctl-<ver>.tar.gz
 on:
   push:
     tags: ["v*"]
@@ -10,24 +11,41 @@ permissions:
   contents: write
 
 jobs:
-  release:
+  check:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v5
+      - name: Tag, __version__ and PKGBUILD pkgver must match
+        run: |
+          v=$(sed -n 's/^__version__ = "\(.*\)"/\1/p' src/uwctl/__init__.py)
+          p=$(sed -n 's/^pkgver=//p' packaging/arch/PKGBUILD)
+          echo "tag=$GITHUB_REF_NAME __version__=$v pkgver=$p"
+          if [ "v$v" != "$GITHUB_REF_NAME" ] || [ "$p" != "$v" ]; then
+            echo "::error::Version mismatch - update src/uwctl/__init__.py and packaging/arch/PKGBUILD"
+            exit 1
+          fi
       - uses: actions/setup-python@v6
         with:
           python-version: "3.12"
-      - name: Tag must match __version__
-        run: |
-          v=$(sed -n 's/^__version__ = "\(.*\)"/\1/p' src/uwctl/__init__.py)
-          if [ "v$v" != "$GITHUB_REF_NAME" ]; then
-            echo "Tag $GITHUB_REF_NAME does not match version $v in src/uwctl/__init__.py"
-            exit 1
-          fi
       - run: python -m pip install pytest && python -m pytest -q tests
-      - run: make deb
-      - run: make dist
+
+  packages:
+    needs: check
+    uses: ./.github/workflows/packages.yml
+
+  publish:
+    needs: packages
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: uwctl-*
+          merge-multiple: true
+          path: dist
+      - run: ls -l dist
       - uses: softprops/action-gh-release@v2
         with:
           files: dist/*
+          body_path: .github/release-notes.md
           generate_release_notes: true

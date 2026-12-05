@@ -1,0 +1,67 @@
+name: Packages
+
+# Reusable: builds the Debian and Arch packages plus the source tarball,
+# installs each package on its distribution to smoke-test it, and uploads them
+# as artifacts (uwctl-deb, uwctl-arch, uwctl-source).
+# Used by ci.yml (every push / pull request) and release.yml (tags).
+on:
+  workflow_call:
+  workflow_dispatch:
+
+jobs:
+  deb:
+    name: Debian package
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - name: Build .deb and source tarball
+        run: |
+          make deb
+          make dist
+      - name: Install and smoke-test on Debian stable
+        run: |
+          docker run --rm -v "$PWD/dist:/dist:ro" debian:stable bash -euc '
+            apt-get update -qq
+            DEBIAN_FRONTEND=noninteractive apt-get install -y -qq --no-install-recommends /dist/uwctl_*_all.deb
+            uwctl --version
+            XDG_RUNTIME_DIR=/tmp uwctl --dry-run fan custom --preset balanced
+            XDG_RUNTIME_DIR=/tmp uwctl --dry-run status
+            getent group uwctl'
+      - uses: actions/upload-artifact@v4
+        with:
+          name: uwctl-deb
+          path: dist/*.deb
+          if-no-files-found: error
+      - uses: actions/upload-artifact@v4
+        with:
+          name: uwctl-source
+          path: dist/*.tar.gz
+          if-no-files-found: error
+
+  arch:
+    name: Arch package
+    runs-on: ubuntu-latest
+    container: archlinux:latest
+    steps:
+      - name: Install build tools and dependencies
+        run: >-
+          pacman -Syu --noconfirm --needed
+          base-devel git namcap
+          python python-pytest python-gobject gtk4 libadwaita systemd
+      - uses: actions/checkout@v5
+      - name: Build package (runs the test suite in check())
+        run: bash packaging/arch/build-pkg.sh
+      - name: namcap (lint, warnings only)
+        run: namcap packaging/arch/PKGBUILD dist/*.pkg.tar.zst || true
+      - name: Install and smoke-test
+        run: |
+          pacman -U --noconfirm dist/*.pkg.tar.zst
+          uwctl --version
+          XDG_RUNTIME_DIR=/tmp uwctl --dry-run fan custom --preset balanced
+          XDG_RUNTIME_DIR=/tmp uwctl --dry-run status
+          getent group uwctl
+      - uses: actions/upload-artifact@v4
+        with:
+          name: uwctl-arch
+          path: dist/*.pkg.tar.zst
+          if-no-files-found: error

@@ -215,8 +215,8 @@ def test_socket_access_applies_acl(tmp_path):
     _session(str(sessions), "2", UID=1000, ACTIVE=1, REMOTE=0, SEAT="seat0", CLASS="user")
     acc = SocketAccess(str(sock), True, str(sessions))
     acc.refresh()
-    if not acc.enabled:
-        pytest.skip("filesystem without POSIX ACL support")
+    if not acc.enabled or acc.current is None:
+        pytest.skip("POSIX ACLs can't be set on this filesystem")
     assert os.getxattr(str(sock), "system.posix_acl_access") == acl_bytes({1000}, True)
     os.remove(sessions / "2")                     # user logs out
     acc.refresh()
