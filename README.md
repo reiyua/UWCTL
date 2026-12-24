@@ -7,8 +7,8 @@
 Keyboard lighting, fan curves and performance modes for the many gaming laptops
 built by **Uniwill** and **Tongfang** and sold under other brand names. It
 replaces the Windows **"GamingCenterU" / Control Center** app that these
-laptops ship with, and it runs on **Arch** and **Debian/Ubuntu**-based
-distributions.
+laptops ship with, and it runs on **Arch**, **Debian/Ubuntu** and
+**Fedora**-based distributions.
 
 <p align="center">
   <img src="docs/screenshots/fans.png" width="49%" alt="Fan curve editor">
@@ -57,13 +57,14 @@ their effect hasn't been measured on the GK5 yet.
 
 On Arch, the easiest way is the [AUR package](https://aur.archlinux.org/packages/uwctl)
 (`yay -S uwctl`). Every [release](../../releases/latest) also has ready-made
-packages, built and install-tested by GitHub Actions on clean Arch and Debian
-systems:
+packages, built and install-tested by GitHub Actions on clean Arch, Debian and
+Fedora systems:
 
 | File | For |
 |---|---|
 | `uwctl-<version>-1-any.pkg.tar.zst` | Arch Linux, Manjaro, EndeavourOS, CachyOS… |
 | `uwctl_<version>-1_all.deb` | Debian, Ubuntu, Mint, Pop!_OS… |
+| `uwctl-<version>-1.noarch.rpm` + `acpi_call-dkms-*.noarch.rpm` | Fedora Workstation, Fedora KDE, Nobara… |
 | `uwctl-<version>.tar.gz` | source, with `install.sh` for anything else |
 
 ### Arch Linux and derivatives
@@ -90,6 +91,28 @@ sudo apt install ./uwctl_*_all.deb
 This pulls in `acpi-call-dkms`, which needs headers for your running kernel
 (`linux-headers-amd64` on Debian, `linux-headers-generic` on Ubuntu).
 
+### Fedora
+
+Fedora doesn't package the `acpi_call` kernel module, so every release has a
+second RPM, `acpi_call-dkms`, next to uwctl. Download both from the
+[latest release](../../releases/latest), then:
+
+```sh
+sudo dnf upgrade --refresh        # reboot afterwards if this updated the kernel
+sudo dnf install ./uwctl-*.noarch.rpm ./acpi_call-dkms-*.noarch.rpm
+sudo systemctl enable --now uwctld
+```
+
+DKMS builds `acpi_call` for your kernel during the install and again after
+every kernel update. It needs `kernel-devel` for the kernel you're running,
+which is why it's worth updating and rebooting first. If you install while an
+older kernel is running, reboot into the new one and run
+`sudo dkms autoinstall`.
+
+The atomic editions (Silverblue, Kinoite, Bazzite…) aren't supported yet,
+because they can't build kernel modules on the machine. To build the RPMs
+yourself, run `make rpm` in a checkout on Fedora.
+
 ### From source (any distribution)
 
 Extract the source tarball or clone the repository, then:
@@ -98,10 +121,11 @@ Extract the source tarball or clone the repository, then:
 ./install.sh
 ```
 
-The installer installs the dependencies. That includes the right `acpi_call`
-package for your kernel: `acpi_call` for `linux`, `acpi_call-lts` for
-`linux-lts`, otherwise `acpi_call-dkms` with headers. It then installs uwctl
-and starts the `uwctld` service.
+The installer installs the dependencies, including `acpi_call` for your
+kernel. On Arch that's `acpi_call` for `linux`, `acpi_call-lts` for
+`linux-lts`, otherwise `acpi_call-dkms` with headers. On Debian and Ubuntu it's
+`acpi-call-dkms`. On Fedora the installer builds it with DKMS. It then
+installs uwctl and starts the `uwctld` service.
 
 ### Then
 
@@ -116,8 +140,10 @@ laptop can use it straight away; no group or re-login is needed.
 > [!IMPORTANT]
 > **Secure Boot:** `acpi_call` is an out-of-tree kernel module, so with Secure
 > Boot on it must be signed. Debian and Ubuntu ask you to enrol a MOK key on
-> first install. If `uwctl doctor` reports `acpi_call: False`, check
-> `dmesg | grep acpi_call`.
+> first install. On Fedora, DKMS signs it with its own key, which you enrol
+> once: `sudo mokutil --import /var/lib/dkms/mok.pub`, choose a one-time
+> password, reboot and pick **Enroll MOK**. If `uwctl doctor` reports
+> `acpi_call: False`, check `dmesg | grep acpi_call`.
 
 ## Usage
 
@@ -190,7 +216,7 @@ register map, protocols, fan algorithm and access control.
 | Problem | What to do |
 |---|---|
 | `inou0000: None` **and** `wmi_ec_method: None` in `uwctl doctor` | The laptop doesn't expose a Uniwill EC interface, so it probably isn't a Uniwill/Tongfang machine. |
-| `acpi_call: False` | Install `acpi_call` (Arch), `acpi_call-lts` or `acpi_call-dkms` for other kernels, or `acpi-call-dkms` (Debian/Ubuntu). Then run `sudo modprobe acpi_call`. See the Secure Boot note above. |
+| `acpi_call: False` | Install `acpi_call` (Arch), `acpi_call-lts` or `acpi_call-dkms` for other kernels, `acpi-call-dkms` (Debian/Ubuntu), or the `acpi_call-dkms` RPM from the release (Fedora). Then run `sudo modprobe acpi_call`. See the Secure Boot note above. |
 | `permission denied on the uwctld socket` | Local users get access within 5 seconds of logging in. Over SSH, add yourself to the `uwctl` group. |
 | Brightness has fewer steps than expected | EC keyboards have 3 or 5 levels. Set `"ec_levels": 2` in `/etc/uwctl/state.json` for 3-level keyboards. |
 | Fans behave oddly | Run `uwctl fan auto`, then open an issue with `uwctl doctor`, `uwctl fan show` and `journalctl -u uwctld -b`. |
@@ -199,7 +225,7 @@ register map, protocols, fan algorithm and access control.
 ## Uninstall
 
 ```sh
-./uninstall.sh            # or: sudo pacman -R uwctl  /  sudo apt remove uwctl
+./uninstall.sh            # or: sudo pacman -R uwctl  /  sudo apt remove uwctl  /  sudo dnf remove uwctl
 ```
 
 The fans are handed back to the firmware first. Add `--purge` to delete saved

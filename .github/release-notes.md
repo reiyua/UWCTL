@@ -14,6 +14,17 @@ sudo systemctl enable --now uwctld
 sudo apt install ./uwctl_*_all.deb
 ```
 
+**Fedora** (download both RPMs)
+
+```sh
+sudo dnf install ./uwctl-*.noarch.rpm ./acpi_call-dkms-*.noarch.rpm
+sudo systemctl enable --now uwctld
+```
+
+`acpi_call-dkms` builds the kernel module uwctl needs, so have `kernel-devel`
+for your running kernel (update and reboot first). With Secure Boot on, enrol
+the DKMS key once: `sudo mokutil --import /var/lib/dkms/mok.pub`, then reboot.
+
 **Anything else, or from source:** extract `uwctl-*.tar.gz` and run `./install.sh`.
 
 Then run `uwctl doctor` and open **Uniwill Control Center** from your app menu.

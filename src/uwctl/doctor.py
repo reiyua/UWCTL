@@ -100,7 +100,8 @@ def report(ctl=None) -> dict:
     elif not r["acpi"]["acpi_call"]:
         tips.append("Install acpi_call for EC access - Debian/Ubuntu: 'sudo apt install "
                     "acpi-call-dkms', Arch: 'sudo pacman -S acpi_call' (or acpi_call-dkms / "
-                    "acpi_call-lts), then 'sudo modprobe acpi_call'.")
+                    "acpi_call-lts), Fedora: the acpi_call-dkms RPM from the uwctl release, "
+                    "then 'sudo modprobe acpi_call'.")
     if tux:
         tips.append("tuxedo-drivers modules are loaded. Don't run TUXEDO Control Center (tccd) "
                     "at the same time as uwctld - both would fight over the fans.")

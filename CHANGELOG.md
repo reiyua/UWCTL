@@ -1,5 +1,19 @@
 # Changelog
 
+## Unreleased
+
+- **Fedora support.** Every release now has `uwctl-<ver>-1.noarch.rpm` and
+  `acpi_call-dkms-<ver>.noarch.rpm`. Fedora doesn't package `acpi_call`, so the
+  second RPM builds it with DKMS for each kernel. CI builds both on Fedora,
+  installs them on a clean container and builds the module against Fedora's
+  kernel. New `make rpm` target and `packaging/fedora/build-rpm.sh`.
+- `install.sh` supports Fedora and Fedora-based distributions: it installs the
+  dependencies with dnf and builds `acpi_call` with DKMS from a pinned,
+  checksummed upstream commit. It refuses atomic editions (Silverblue,
+  Kinoite, Bazzite), which can't build kernel modules.
+- `install.sh` explains how to enrol the DKMS signing key when Secure Boot
+  blocks `acpi_call`.
+
 ## 0.2.0: first public release
 
 - **Software fan curves** for ECs without built-in fan tables (for example

@@ -4,6 +4,7 @@
 #   make test
 #   make deb          (Debian / Ubuntu package, needs dpkg-deb)
 #   make arch         (Arch package, run on Arch - needs makepkg)
+#   make rpm          (Fedora RPMs, run on Fedora - needs rpm-build, rpmdevtools)
 #   make dist         (source tarball for the Arch PKGBUILD)
 
 VERSION   := $(shell sed -n 's/^__version__ = "\(.*\)"/\1/p' src/uwctl/__init__.py)
@@ -21,10 +22,10 @@ DOCDIR    ?= $(PREFIX)/share/doc/uwctl
 PYTHON    ?= python3
 APPID     := io.github.uwctl.ControlCenter
 
-.PHONY: all install uninstall test deb arch dist clean
+.PHONY: all install uninstall test deb arch rpm dist clean
 
 all:
-	@echo "uwctl $(VERSION): nothing to build. Try 'make install', 'make test', 'make deb', 'make arch' or 'make dist'."
+	@echo "uwctl $(VERSION): nothing to build. Try 'make install', 'make test', 'make deb', 'make arch', 'make rpm' or 'make dist'."
 
 install:
 	install -d $(DESTDIR)$(LIBDIR)/uwctl/gui
@@ -59,6 +60,9 @@ deb:
 
 arch:
 	bash packaging/arch/build-pkg.sh
+
+rpm:
+	bash packaging/fedora/build-rpm.sh
 
 dist:
 	mkdir -p dist
