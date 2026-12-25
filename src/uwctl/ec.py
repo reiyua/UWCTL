@@ -5,8 +5,9 @@ On Windows the vendor app uses ACPIDriver.sys to call the ACPI methods
 older firmware without that device, like the 2020 Tongfang GK5 boards - the
 WMI method ``GetSetULong``.  On Linux we call the very same methods through
 the ``acpi_call`` kernel module
-(packaged as ``acpi-call-dkms`` on Debian/Ubuntu and ``acpi_call`` /
-``acpi_call-dkms`` on Arch).
+(packaged as ``acpi-call-dkms`` on Debian/Ubuntu, ``acpi_call`` /
+``acpi_call-dkms`` on Arch, and as an ``acpi_call-dkms`` RPM next to each uwctl
+release for Fedora).
 
 A file-backed :class:`MockEC` is provided for tests and ``--dry-run``.
 """
@@ -120,7 +121,8 @@ class AcpiCallEC(BaseEC):
         if not os.path.exists(self.proc):
             raise ECUnavailable(
                 "/proc/acpi/call missing - install acpi_call "
-                "(Debian: acpi-call-dkms, Arch: acpi_call or acpi_call-dkms) "
+                "(Debian: acpi-call-dkms, Arch: acpi_call or acpi_call-dkms, "
+                "Fedora: acpi_call-dkms from the uwctl release) "
                 "and run 'modprobe acpi_call'"
             )
         if not os.access(self.proc, os.W_OK):
@@ -207,7 +209,8 @@ class WmiAcpiCallEC(AcpiCallEC):
         if not os.path.exists(self.proc):
             raise ECUnavailable(
                 "/proc/acpi/call missing - install acpi_call "
-                "(Debian: acpi-call-dkms, Arch: acpi_call or acpi_call-dkms) "
+                "(Debian: acpi-call-dkms, Arch: acpi_call or acpi_call-dkms, "
+                "Fedora: acpi_call-dkms from the uwctl release) "
                 "and run 'modprobe acpi_call'"
             )
         if not os.access(self.proc, os.W_OK):

@@ -1,8 +1,8 @@
 name: Packages
 
-# Reusable: builds the Debian and Arch packages plus the source tarball,
-# installs each package on its distribution to smoke-test it, and uploads them
-# as artifacts (uwctl-deb, uwctl-arch, uwctl-source).
+# Reusable: builds the Debian, Arch and Fedora packages plus the source
+# tarball, installs each package on its distribution to smoke-test it, and
+# uploads them as artifacts (uwctl-deb, uwctl-arch, uwctl-rpm, uwctl-source).
 # Used by ci.yml (every push / pull request) and release.yml (tags).
 on:
   workflow_call:
@@ -64,4 +64,44 @@ jobs:
         with:
           name: uwctl-arch
           path: dist/*.pkg.tar.zst
+          if-no-files-found: error
+
+  rpm:
+    name: Fedora packages
+    runs-on: ubuntu-latest
+    container: fedora:latest
+    steps:
+      - name: Install build tools and dependencies
+        run: >-
+          dnf -y --setopt=install_weak_deps=False install
+          git make tar rpm-build rpmdevtools rpmlint
+          python3-devel python3-pytest systemd-rpm-macros
+      - uses: actions/checkout@v5
+      - name: Build uwctl and acpi_call-dkms RPMs (runs the test suite in %check)
+        run: bash packaging/fedora/build-rpm.sh
+      - name: rpmlint (lint, warnings only)
+        run: rpmlint dist/*.rpm || true
+      - name: Install and smoke-test
+        run: |
+          dnf -y --setopt=install_weak_deps=False install ./dist/*.noarch.rpm
+          uwctl --version
+          XDG_RUNTIME_DIR=/tmp uwctl --dry-run fan custom --preset balanced
+          XDG_RUNTIME_DIR=/tmp uwctl --dry-run status
+          getent group uwctl
+      - name: Build acpi_call with DKMS against Fedora's kernel
+        run: |
+          # The container has Fedora's kernel headers but runs the runner's
+          # kernel, so point DKMS at the headers the way kernel-core would.
+          K=$(rpm -q --qf '%{VERSION}-%{RELEASE}.%{ARCH}\n' kernel-devel | sort -V | tail -1)
+          mkdir -p "/lib/modules/$K"
+          ln -sfn "/usr/src/kernels/$K" "/lib/modules/$K/build"
+          v=$(rpm -q --qf '%{VERSION}' acpi_call-dkms)
+          dkms install -m acpi_call -v "$v" -k "$K"
+          status=$(dkms status -m acpi_call -k "$K")
+          echo "$status"
+          [[ $status == *installed* ]]
+      - uses: actions/upload-artifact@v4
+        with:
+          name: uwctl-rpm
+          path: dist/*.rpm
           if-no-files-found: error
