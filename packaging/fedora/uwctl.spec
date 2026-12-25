@@ -1,5 +1,5 @@
 Name:           uwctl
-Version:        0.2.0
+Version:        0.2.1
 Release:        1%{?dist}
 Summary:        Keyboard lighting, fan curves and power modes for Uniwill/Tongfang laptops
 
@@ -66,5 +66,11 @@ service, the uwctl command line tool and the uwctl-gui GTK 4 application.
 %{_datadir}/icons/hicolor/scalable/apps/io.github.uwctl.ControlCenter.svg
 
 %changelog
+* Fri Dec 25 2026 reiyua <rei@reiyua.lol> - 0.2.1-1
+- Only use the EC keyboard when the EC reports one and no USB keyboard
+  controller is present
+- Change nothing on the hardware until the user sets something
+- First Fedora release
+
 * Thu Dec 24 2026 reiyua <rei@reiyua.lol> - 0.2.0-1
 - First Fedora package

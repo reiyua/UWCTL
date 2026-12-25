@@ -1,4 +1,8 @@
-"""Persistent settings (``/etc/uwctl/state.json``) and validation."""
+"""Persistent settings (``/etc/uwctl/state.json``) and validation.
+
+uwctl only touches what the user has asked it to: the store remembers which
+sections (keyboard, fans, ...) have been set, and only those are applied at
+boot, after resume and on AC changes.  A fresh install changes nothing."""
 
 from __future__ import annotations
 
@@ -36,6 +40,14 @@ DEFAULTS: dict = {
     "battery": {"charge_limit": None},
     "toggles": {},                   # fn_lock / super_key / touchpad_toggle -> bool
 }
+
+
+#: Settings sections, in the order they are applied.
+SECTIONS = ("keyboard", "lightbar", "fans", "profile", "battery", "toggles")
+
+#: Keyboard keys that only configure uwctl.  Setting them alone doesn't mean
+#: the user wants uwctl to start writing colours.
+_KEYBOARD_CONFIG_KEYS = {"backend", "ec_levels"}
 
 
 class StateError(ValueError):
@@ -116,16 +128,35 @@ def validate(state: dict) -> dict:
     return s
 
 
+def _changed_sections(state: dict) -> set[str]:
+    """Sections that differ from the defaults (used for files written before
+    0.2.1, which didn't record what the user had set)."""
+    defaults = validate({})
+    return {s for s in SECTIONS if state.get(s) != defaults[s]}
+
+
 class StateStore:
     def __init__(self, path: str = DEFAULT_PATH) -> None:
         self.path = path
+        #: sections the user has set - the only ones uwctl applies
+        self.managed: set[str] = set()
         self.state = self.load()
 
     def load(self) -> dict:
         try:
             with open(self.path) as fh:
-                return validate(json.load(fh))
+                raw = json.load(fh)
+            if not isinstance(raw, dict):
+                raise StateError("not a JSON object")
+            managed = raw.pop("managed", None)
+            state = validate(raw)
+            if managed is None:          # written by uwctl 0.2.0 or earlier
+                self.managed = _changed_sections(state)
+            else:
+                self.managed = {s for s in managed if s in SECTIONS}
+            return state
         except FileNotFoundError:
+            self.managed = set()
             return validate({})
         except (OSError, ValueError, StateError):
             # corrupt file: keep a copy and start from defaults
@@ -133,13 +164,24 @@ class StateStore:
                 os.replace(self.path, self.path + ".bad")
             except OSError:
                 pass
+            self.managed = set()
             return validate({})
 
     def update(self, partial: dict) -> dict:
         new = validate(_deep_merge(self.state, partial))
         self.state = new
+        for s in SECTIONS:
+            if s not in partial:
+                continue
+            if s == "keyboard" and isinstance(partial[s], dict) and \
+                    set(partial[s]) <= _KEYBOARD_CONFIG_KEYS:
+                continue
+            self.managed.add(s)
         self.save()
         return new
+
+    def is_managed(self, section: str) -> bool:
+        return section in self.managed
 
     def save(self) -> None:
         d = os.path.dirname(self.path)
@@ -147,6 +189,7 @@ class StateStore:
             os.makedirs(d, exist_ok=True)
         tmp = self.path + ".tmp"
         with open(tmp, "w") as fh:
-            json.dump(self.state, fh, indent=2)
+            json.dump({**self.state, "managed": [s for s in SECTIONS if s in self.managed]},
+                      fh, indent=2)
             fh.write("\n")
         os.replace(tmp, self.path)
