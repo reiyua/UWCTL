@@ -9,7 +9,11 @@ Three ways to reach the keyboard, tried in this order:
 ``leds``     Any kernel driver that exposes the keyboard as an LED class
              device (upstream ``uniwill-laptop``, ``tuxedo-drivers`` ...).
 ``ec``       Single-zone RGB / white keyboards controlled by EC registers
-             (the Windows app's "SingleZone" keyboard).
+             (the Windows app's "SingleZone" keyboard).  Only picked
+             automatically when the EC says it has an RGB keyboard
+             (SUPPORT_2 bit 2, the same test as the kernel's uniwill-laptop
+             driver) and no USB keyboard controller is present; white
+             keyboards need ``uwctl kbd backend ec``.
 
 Effects not built into the hardware are animated in software by the daemon.
 """
@@ -114,12 +118,15 @@ class ECKeyboard(Keyboard):
 
     @staticmethod
     def probe(ec) -> bool:
+        """True only if the EC itself says the keyboard is its single-zone RGB
+        keyboard.  Brightness bits in KBD_STATUS are not evidence: on laptops
+        with a USB keyboard controller (MEDION GM7Mx, issue #6) they read as
+        set, and writing colours there would hit registers the keyboard
+        doesn't use."""
         try:
-            support2 = ec.read(C.SUPPORT_2)
-            status = ec.read(C.KBD_STATUS)
+            return bool(ec.read(C.SUPPORT_2) & C.RGB_KEYBOARD)
         except Exception:
             return False
-        return bool(support2 & 0x04) or bool(status & C.KBD_WHITE_ONLY) or bool(status & C.KBD_BRIGHTNESS_MASK)
 
     def _level(self, brightness: float) -> int:
         return max(0, min(self.levels, round(brightness * self.levels)))
@@ -354,8 +361,32 @@ class Ite829xKeyboard(Keyboard):
 
 
 # ---------------------------------------------------------------------------
+#: ITE USB keyboard controllers (tuxedo-drivers ite_8291 / ite_829x /
+#: ite_8297).  When one is present the keyboard is driven over USB, not by
+#: the EC.  ITE lightbar controllers (6010, 7000, 7001) are not listed.
+USB_KEYBOARD_CONTROLLERS = {
+    ("048d", "ce00"), ("048d", "6004"), ("048d", "600a"), ("048d", "600b"),
+    ("048d", "8910"), ("048d", "8297"),
+}
+
+
+def usb_keyboard_controllers() -> list[str]:
+    """``vid:pid`` of every known USB keyboard controller that is plugged in."""
+    found = set()
+    for d in sysfs.g("bus/usb/devices/*"):
+        vid = (sysfs.read(os.path.join(d, "idVendor")) or "").lower()
+        pid = (sysfs.read(os.path.join(d, "idProduct")) or "").lower()
+        if (vid, pid) in USB_KEYBOARD_CONTROLLERS:
+            found.add(f"{vid}:{pid}")
+    return sorted(found)
+
+
 def open_keyboard(ec=None, prefer: str = "auto", ec_levels: int = 4) -> Keyboard | None:
-    order = ["ite829x", "leds", "ec"] if prefer == "auto" else [prefer]
+    """Find the keyboard.  ``prefer="auto"`` tries the backends in order and
+    only uses the EC when it is clearly the EC's keyboard.  Naming a backend
+    (``uwctl kbd backend ec``) skips the checks - the user knows best."""
+    auto = prefer == "auto"
+    order = ["ite829x", "leds", "ec"] if auto else [prefer]
     for kind in order:
         try:
             if kind == "ite829x":
@@ -366,8 +397,9 @@ def open_keyboard(ec=None, prefer: str = "auto", ec_levels: int = 4) -> Keyboard
                 leds = LedClassKeyboard.discover()
                 if leds:
                     return LedClassKeyboard(leds)
-            elif kind == "ec" and ec is not None and ECKeyboard.probe(ec):
-                return ECKeyboard(ec, ec_levels)
+            elif kind == "ec" and ec is not None:
+                if not auto or (ECKeyboard.probe(ec) and not usb_keyboard_controllers()):
+                    return ECKeyboard(ec, ec_levels)
         except (OSError, KeyboardError):
             continue
     return None
@@ -383,5 +415,5 @@ def describe_effect_support(kb: Keyboard, effect: str) -> str:
 
 __all__ = [
     "EFFECTS", "DIRECTIONS", "Keyboard", "ECKeyboard", "LedClassKeyboard",
-    "Ite829xKeyboard", "open_keyboard", "spread", "col",
+    "Ite829xKeyboard", "open_keyboard", "usb_keyboard_controllers", "spread", "col",
 ]

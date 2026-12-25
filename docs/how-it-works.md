@@ -23,6 +23,12 @@ flowchart LR
   hardware. It applies saved settings at boot, after resume and on AC/battery
   changes. It runs software keyboard effects and software fan curves, and it
   serves a small JSON API.
+* Only **sections the user has set** are ever applied. `state.json` keeps a
+  `"managed"` list (`keyboard`, `fans`, `profile`, …); a section joins it the
+  first time the user changes it. A fresh install therefore writes nothing to
+  the hardware, and anything never touched stays under firmware control.
+  Files from 0.2.0, which have no list, count every section that differs from
+  the defaults as set. Choosing a keyboard backend alone doesn't count.
 * **`uwctl`** (`cli.py`) and **`uwctl-gui`** (`gui/`) are unprivileged clients.
 * **`controller.py`** maps settings (`/etc/uwctl/state.json`, validated by
   `state.py`) onto the hardware backends.
@@ -126,6 +132,15 @@ maximum until both temperatures are below 78 °C.
 ## Keyboard backends (`keyboard.py`)
 
 Tried in order: ITE 829x, then the kernel LED class, then the EC.
+
+The EC keyboard is only picked automatically when `SUPPORT_2` (`0x0766`) bit 2
+says the EC has an RGB keyboard, the same test the kernel's `uniwill-laptop`
+driver uses, and no ITE USB keyboard controller (`048d:ce00`, `6004`, `600a`,
+`600b`, `8910`, `8297`) is present. The brightness bits of `0x078C` are not
+evidence: laptops with a USB keyboard controller report them too (MEDION
+GM7Mx, issue #6). Single-colour EC keyboards, which the kernel identifies by
+model rather than by a register, need `uwctl kbd backend ec`. Naming a
+backend skips all checks.
 
 **EC single-zone.** Colour goes in `0x0769`–`0x076B` (0–50 per channel); then
 `0x0767` bit 5 applies it. Brightness is `0x078C` bits 7–5 plus the apply bit

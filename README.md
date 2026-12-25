@@ -137,6 +137,10 @@ This shows what was detected and gives tips for anything missing. Open
 **Uniwill Control Center** from your app menu. Whoever is logged in at the
 laptop can use it straight away; no group or re-login is needed.
 
+uwctl doesn't change anything on its own. Until you pick a colour, a fan mode
+or a profile, the firmware stays in charge of it, and only the things you've
+set are restored at boot.
+
 > [!IMPORTANT]
 > **Secure Boot:** `acpi_call` is an out-of-tree kernel module, so with Secure
 > Boot on it must be signed. Debian and Ubuntu ask you to enrol a MOK key on
@@ -218,6 +222,7 @@ register map, protocols, fan algorithm and access control.
 | `inou0000: None` **and** `wmi_ec_method: None` in `uwctl doctor` | The laptop doesn't expose a Uniwill EC interface, so it probably isn't a Uniwill/Tongfang machine. |
 | `acpi_call: False` | Install `acpi_call` (Arch), `acpi_call-lts` or `acpi_call-dkms` for other kernels, `acpi-call-dkms` (Debian/Ubuntu), or the `acpi_call-dkms` RPM from the release (Fedora). Then run `sudo modprobe acpi_call`. See the Secure Boot note above. |
 | `permission denied on the uwctld socket` | Local users get access within 5 seconds of logging in. Over SSH, add yourself to the `uwctl` group. |
+| Keyboard not detected (`Keyboard none` in `uwctl status`) | uwctl only uses the EC keyboard automatically when the EC reports an RGB keyboard. For a single-colour keyboard lit by the EC, run `uwctl kbd backend ec`. Per-key keyboards on an ITE USB controller other than `048d:8910` aren't supported yet. |
 | Brightness has fewer steps than expected | EC keyboards have 3 or 5 levels. Set `"ec_levels": 2` in `/etc/uwctl/state.json` for 3-level keyboards. |
 | Fans behave oddly | Run `uwctl fan auto`, then open an issue with `uwctl doctor`, `uwctl fan show` and `journalctl -u uwctld -b`. |
 | You also run TUXEDO Control Center | Don't run both. `uwctld` stops `tccd` when it starts. |

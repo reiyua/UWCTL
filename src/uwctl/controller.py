@@ -16,7 +16,7 @@ from .effects import SoftwareEffect
 from .fans import PRESETS, FanController, FanError, FanSmoother, percent_to_direct
 from .keyboard import EFFECTS, Keyboard, KeyboardError, open_keyboard
 from .power import PROFILES, Lightbar, Power, PowerError
-from .state import StateStore
+from .state import SECTIONS, StateStore
 
 log = logging.getLogger("uwctl")
 
@@ -254,11 +254,15 @@ class Controller:
         for key, on in self.store.state["toggles"].items():
             self.power.set_toggle(key, on)
 
-    SECTIONS = ("keyboard", "lightbar", "fans", "profile", "battery", "toggles")
+    SECTIONS = SECTIONS
 
     def apply(self, sections=None) -> dict[str, str]:
-        """Apply saved settings; returns {section: error} for failures."""
-        sections = sections or self.SECTIONS
+        """Apply saved settings; returns {section: error} for failures.
+
+        Only sections the user has set are applied, so on a fresh install
+        (or a laptop uwctl doesn't fully understand yet) the daemon starts
+        without writing anything to the hardware."""
+        sections = [s for s in (sections or self.SECTIONS) if self.store.is_managed(s)]
         errors = {}
         with self.lock:
             for s in sections:
@@ -309,6 +313,7 @@ class Controller:
                 "charge_limit": self.power.get_charge_limit(),
                 "toggles": self.power.toggles(),
                 "errors": dict(self.errors),
+                "managed": [s for s in self.SECTIONS if self.store.is_managed(s)],
             }
 
     # ------------------------------------------------------- periodic work

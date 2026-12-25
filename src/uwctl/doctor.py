@@ -47,7 +47,8 @@ def _ec_info(ec) -> dict:
         info["project_id"] = f"{ec.read(C.PROJECT_ID):#04x}"
         kbd = ec.read(C.KBD_STATUS)
         s1, s2 = ec.read(C.SUPPORT_1), ec.read(C.SUPPORT_2)
-        info["keyboard"] = "white" if kbd & C.KBD_WHITE_ONLY else ("rgb" if s2 & 0x04 else "unknown")
+        info["keyboard"] = "rgb" if s2 & C.RGB_KEYBOARD else ("white?" if kbd & C.KBD_WHITE_ONLY else "unknown")
+        info["support_2"] = f"{s2:#04x}"
         info["lightbar"] = bool(s1 & 0x40)
         info["fan_boost"] = bool(s1 & 0x80)
         info["universal_fan_control"] = bool(ec.read(C.FAN_CTRL) & C.UNIVERSAL_FAN_CTRL_BIT)
@@ -119,6 +120,12 @@ def report(ctl=None) -> dict:
         else:
             tips.append("This EC has no universal fan control, so custom fan curves are not "
                         "available. Auto and Max fan modes still work.")
+    active = r.get("active") or {}
+    if "active" in r and not active.get("keyboard") and ec.get("keyboard") in ("white?", "unknown") \
+            and not r["keyboard_devices"]["usb_ite"]:
+        tips.append("No keyboard backlight was detected automatically: the EC doesn't report an "
+                    "RGB keyboard. If yours is a single-colour keyboard lit by the EC, "
+                    "'uwctl kbd backend ec' turns EC keyboard control on.")
     if not r["keyboard_devices"]["ite829x_hidraw"] and r["keyboard_devices"]["usb_ite"]:
         tips.append("An ITE USB keyboard controller other than 829x was found "
                     f"({', '.join(r['keyboard_devices']['usb_ite'])}). Per-key RGB for it needs "

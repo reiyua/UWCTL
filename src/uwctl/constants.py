@@ -24,6 +24,7 @@ PWM_1 = 0x075B                # current fan duty, 0..200
 PWM_2 = 0x075C
 SUPPORT_1 = 0x0765            # bit6 lightbar, bit7 fan boost
 SUPPORT_2 = 0x0766            # bit0 silent mode, bit2 RGB keyboard
+RGB_KEYBOARD = 0x04           # SUPPORT_2: single-zone RGB keyboard on the EC
 ROMID_START = 0x0770          # 14 bytes of EC firmware id
 
 # ---- fan / performance -----------------------------------------------------

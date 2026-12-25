@@ -47,7 +47,10 @@ def print_status(st: dict, state: dict) -> None:
     print(f"Profile      {st.get('profile') or '-'}")
     print(f"Power        {'AC' if st.get('on_ac') else 'battery' if st.get('on_ac') is False else '?'}")
     k = state["keyboard"]
-    print(f"Keyboard     {k['effect']} {' '.join(k['colors'])} @ {k['brightness']}%")
+    if "keyboard" in st.get("managed", ["keyboard"]):
+        print(f"Keyboard     {k['effect']} {' '.join(k['colors'])} @ {k['brightness']}%")
+    else:
+        print("Keyboard     not set (left to the firmware)")
     if st.get("charge_limit") is not None:
         print(f"Charge limit {st['charge_limit']}%")
     for name, on in (st.get("toggles") or {}).items():
